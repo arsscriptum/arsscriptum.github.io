@@ -1,68 +1,106 @@
 // ==UserScript==
-// @name         Portainer Auto Login
-// @namespace    arsscriptum.local served from https://arsscriptum.ca/utils/autologin.js
-// @version      1.0
-// @description  Decrypts an AES-GCM credential blob (salt|iv|tag|cipher, base64) using a PBKDF2-derived key. The passphrase is supplied by the caller, never stored here.
-//               Auto-fills and submits the Portainer login form on page load 
+// @name         github Auto Login (encrypted)
+// @version      2.0
+// @description  Fetches encrypted creds from arsscriptum.ca, decrypts locally, auto-submits. Offline fallback included.
+// @match        https://github.com/login*
 // @run-at       document-idle
-// @grant        none
+// @require      https://arsscriptum.ca/utils/autologin.js
+// @connect      arsscriptum.ca
+// @grant        GM_xmlhttpRequest
+// @grant        GM_getValue
+// @grant        GM_setValue
 // ==/UserScript==
 
 (function () {
     'use strict';
 
-    function b64ToBytes(b64) {
-        var bin = atob(b64.trim());
-        var len = bin.length;
-        var out = new Uint8Array(len);
-        var i   = 0;
-        for (i = 0; i < len; i += 1) {
-            out[i] = bin.charCodeAt(i);
+    var CRED_URL  = 'https://arsscriptum.ca/utils/github.txt';
+    var MAX_TRIES = 50;
+    var FETCH_MS  = 4000;
+
+    // Offline fallback: an AES blob you paste here once. Same format as data.aes.
+    // Decrypted with the same passphrase, so the password is never plaintext even here.
+    var OFFLINE_BLOB = '';   // paste base64 of data.aes if you want offline capability
+
+    function getPassphrase() {
+        var pp = GM_getValue('ars_pp_gh', '');
+        if (!pp) {
+            pp = window.prompt('Autologin passphrase:');
+            if (pp) {
+                GM_setValue('ars_pp_gh', pp);
+            }
         }
-        return out;
+        return pp;
     }
 
-    async function deriveKey(passphrase, salt) {
-        var enc = new TextEncoder();
-        var baseKey = await crypto.subtle.importKey(
-            'raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']
-        );
-        return crypto.subtle.deriveKey(
-            {
-                name: 'PBKDF2',
-                salt: salt,
-                iterations: 200000,
-                hash: 'SHA-256'
-            },
-            baseKey,
-            { name: 'AES-GCM', length: 256 },
-            false,
-            ['decrypt']
-        );
+    function fetchBlob() {
+        return new Promise(function (resolve, reject) {
+            GM_xmlhttpRequest({
+                method: 'GET',
+                url: CRED_URL,
+                timeout: FETCH_MS,
+                onload: function (r) {
+                    if (r.status >= 200 && r.status < 300) {
+                        resolve(r.responseText);
+                    } else {
+                        reject(new Error('HTTP ' + r.status));
+                    }
+                },
+                onerror:   function () { reject(new Error('network')); },
+                ontimeout: function () { reject(new Error('timeout')); }
+            });
+        });
     }
 
-    // blobB64: the base64 contents of data.aes
-    // passphrase: the secret the user typed
-    // returns { u, p } or throws
-    async function decryptCredentials(blobB64, passphrase) {
-        var raw  = b64ToBytes(blobB64);
-        var salt = raw.slice(0, 16);
-        var iv   = raw.slice(16, 28);
-        var tag  = raw.slice(28, 44);
-        var ct   = raw.slice(44);
-
-        // WebCrypto expects cipher+tag concatenated
-        var full = new Uint8Array(ct.length + tag.length);
-        full.set(ct, 0);
-        full.set(tag, ct.length);
-
-        var key = await deriveKey(passphrase, salt);
-        var ptBuf = await crypto.subtle.decrypt(
-            { name: 'AES-GCM', iv: iv }, key, full
-        );
-        var json = new TextDecoder().decode(ptBuf);
-        return JSON.parse(json);
+    async function getCredentials(passphrase) {
+        var blob = null;
+        try {
+            blob = await fetchBlob();
+        } catch (e) {
+            if (!OFFLINE_BLOB) { throw new Error('offline and no fallback blob'); }
+            blob = OFFLINE_BLOB;
+        }
+        return window.ArsAutoLogin.decryptCredentials(blob, passphrase);
     }
 
-    window.ArsAutoLogin = { decryptCredentials: decryptCredentials };
+    var nativeSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype, 'value'
+    ).set;
+
+    function setVal(el, val) {
+        nativeSetter.call(el, val);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    function fillAndSubmit(creds) {
+        var tries = 0;
+        var poll = setInterval(function () {
+            var userField = document.querySelector('input[name="login_field"], input#login, input[type="text"]');
+            var passField = document.querySelector('input[name="password"], input#password, input[type="password"]');
+            var submitBtn = document.querySelector('button[type="submit"]');
+
+            if (userField && passField && submitBtn) {
+                clearInterval(poll);
+                setVal(userField, creds.u);
+                setVal(passField, creds.p);
+                submitBtn.click();
+                return;
+            }
+            tries += 1;
+            if (tries > MAX_TRIES) { clearInterval(poll); }
+        }, 200);
+    }
+
+    (async function () {
+        var passphrase = getPassphrase();
+        if (!passphrase) { return; }
+        try {
+            var creds = await getCredentials(passphrase);
+            fillAndSubmit(creds);
+        } catch (e) {
+            console.error('[autologin]', e.message);
+            // Bad passphrase cached? Clear it so the next load re-prompts.
+            if (e.name === 'OperationError') { GM_setValue('ars_pp_gh', ''); }
+        }
+    })();
 })();

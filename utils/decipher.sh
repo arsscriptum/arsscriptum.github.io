@@ -36,12 +36,13 @@ if [[ -e "$FILEAUTHC" ]]; then
   CLEAR=$(cat "$FILEAUTHC")
   popd  > /dev/null 2>&1
   rm -rf "$FILEAUTHC" > /dev/null 2>&1
+  rm -rf "$TMPDIR" > /dev/null 2>&1
 else
   echo "[decipher] failed"
+  rm -rf "$TMPDIR" > /dev/null 2>&1
   exit 1
 fi
 
-rm -rf "$TMPDIR" > /dev/null 2>&1
 echo "[decipher] DONE!"
 
 echo "$CLEAR"

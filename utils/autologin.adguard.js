@@ -1,13 +1,12 @@
 // ==UserScript==
-// @name         AdGuard Home Auto Login (encrypted)
-// @namespace    arsscriptum.local
-// @version      2.1
-// @description  Fetches encrypted creds from arsscriptum.ca, decrypts locally, fills the AdGuard Home login and submits. Offline fallback included.
-// @match        http://10.0.0.103/login.html*
+// @name         github Auto Login (encrypted)
+// @version      2.0
+// @description  Fetches encrypted creds from arsscriptum.ca, decrypts locally, auto-submits. Offline fallback included.
 // @match        http://10.0.0.103/login*
+// @match        http://10.0.0.103/login.html
 // @run-at       document-idle
 // @require      https://arsscriptum.ca/utils/autologin.js
-// @connect      arsscriptum.ca
+// @connect      github.com
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -22,7 +21,7 @@
 
     // Offline fallback: an AES blob you paste here once. Same format as data.aes.
     // Decrypted with the same passphrase, so the password is never plaintext even here.
-    var OFFLINE_BLOB = '';
+    var OFFLINE_BLOB = '';   // paste base64 of data.aes if you want offline capability
 
     function getPassphrase() {
         var pp = GM_getValue('ars_pp_adguard', '');
@@ -71,35 +70,21 @@
 
     function setVal(el, val) {
         nativeSetter.call(el, val);
-        el.dispatchEvent(new Event('input',  { bubbles: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-
-    function waitEnabledAndClick(btn) {
-        var tries = 0;
-        var poll = setInterval(function () {
-            if (!btn.disabled) {
-                clearInterval(poll);
-                btn.click();
-                return;
-            }
-            tries += 1;
-            if (tries > MAX_TRIES) { clearInterval(poll); }
-        }, 100);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     function fillAndSubmit(creds) {
         var tries = 0;
         var poll = setInterval(function () {
-            var userField = document.querySelector('input[data-testid="username"], input[autocomplete="username"], input[type="text"]');
-            var passField = document.querySelector('input[data-testid="password"], input[type="password"]');
-            var submitBtn = document.querySelector('button[data-testid="sign_in"], button[type="submit"]');
+            var userField = document.querySelector('input[name="login_field"], input#login, input[type="text"]');
+            var passField = document.querySelector('input[name="password"], input#password, input[type="password"]');
+            var submitBtn = document.querySelector('button[type="submit"]');
 
             if (userField && passField && submitBtn) {
                 clearInterval(poll);
                 setVal(userField, creds.u);
                 setVal(passField, creds.p);
-                waitEnabledAndClick(submitBtn);
+                submitBtn.click();
                 return;
             }
             tries += 1;
@@ -115,6 +100,7 @@
             fillAndSubmit(creds);
         } catch (e) {
             console.error('[autologin]', e.message);
+            // Bad passphrase cached? Clear it so the next load re-prompts.
             if (e.name === 'OperationError') { GM_setValue('ars_pp_adguard', ''); }
         }
     })();

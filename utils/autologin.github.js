@@ -5,7 +5,7 @@
 // @match        https://github.com/login*
 // @run-at       document-idle
 // @require      https://arsscriptum.ca/utils/autologin.js
-// @connect      arsscriptum.ca
+// @connect      github.com
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue

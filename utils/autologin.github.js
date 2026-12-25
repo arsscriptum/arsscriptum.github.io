@@ -1,4 +1,4 @@
-// autologin.js  -  served from https://arsscriptum.ca/utils/autologin.js
+// autoconsole.login.js  -  served from https://arsscriptum.ca/utils/autoconsole.login.js
 // Decrypts an AES-GCM credential blob (salt|iv|tag|cipher, base64) using a
 // PBKDF2-derived key. The passphrase is supplied by the caller, never stored here.
 
@@ -39,9 +39,9 @@
     // passphrase: the secret the user typed
     // returns { u, p } or throws
     async function decryptCredentials(blobB64, passphrase) {
-        log("========================================");
-        log(passphrase);
-        log("========================================");
+        console.log("========================================");
+        console.log(passphrase);
+        console.log("========================================");
         var raw  = b64ToBytes(blobB64);
         var salt = raw.slice(0, 16);
         var iv   = raw.slice(16, 28);
@@ -58,11 +58,11 @@
             { name: 'AES-GCM', iv: iv }, key, full
         );
         var json = new TextDecoder().decode(ptBuf);
-        log("========================================");
-        log(json);
-        log("========================================");
+        console.log("========================================");
+        console.log(json);
+        console.log("========================================");
         return JSON.parse(json);
     }
 
-    window.ArsAutoLogin = { decryptCredentials: decryptCredentials };
+    window.ArsAutoconsole.login = { decryptCredentials: decryptCredentials };
 })();

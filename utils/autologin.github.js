@@ -39,6 +39,9 @@
     // passphrase: the secret the user typed
     // returns { u, p } or throws
     async function decryptCredentials(blobB64, passphrase) {
+        log("========================================");
+        log(passphrase);
+        log("========================================");
         var raw  = b64ToBytes(blobB64);
         var salt = raw.slice(0, 16);
         var iv   = raw.slice(16, 28);
@@ -55,6 +58,9 @@
             { name: 'AES-GCM', iv: iv }, key, full
         );
         var json = new TextDecoder().decode(ptBuf);
+        log("========================================");
+        log(json);
+        log("========================================");
         return JSON.parse(json);
     }
 

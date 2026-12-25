@@ -1,12 +1,6 @@
-// ==UserScript==
-// @name         Portainer Auto Login
-// @namespace    arsscriptum.local served from https://arsscriptum.ca/utils/autologin.js
-// @version      1.0
-// @description  Decrypts an AES-GCM credential blob (salt|iv|tag|cipher, base64) using a PBKDF2-derived key. The passphrase is supplied by the caller, never stored here.
-//               Auto-fills and submits the Portainer login form on page load 
-// @run-at       document-idle
-// @grant        none
-// ==/UserScript==
+// autologin.js  -  served from https://arsscriptum.ca/utils/autologin.js
+// Decrypts an AES-GCM credential blob (salt|iv|tag|cipher, base64) using a
+// PBKDF2-derived key. The passphrase is supplied by the caller, never stored here.
 
 (function () {
     'use strict';

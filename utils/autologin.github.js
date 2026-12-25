@@ -100,5 +100,5 @@
         return obj;
     }
 
-    window.ArsAutoLogin = { decryptCredentials: decryptCredentials };
+    window.ArsAutoLoginTest = { decryptCredentials: decryptCredentials };
 })();

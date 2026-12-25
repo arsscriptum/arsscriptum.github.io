@@ -38,7 +38,7 @@
     // blobB64: the base64 contents of data.aes
     // passphrase: the secret the user typed
     // returns { u, p } or throws
-    async function decryptCredentialsDebug(blobB64, passphrase) {
+    async function decryptCredentials(blobB64, passphrase) {
         var hex = function (u8, n) {
             return [].slice.call(u8.subarray(0, n || u8.length))
                      .map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
@@ -100,34 +100,5 @@
         return obj;
     }
 
-    // blobB64: the base64 contents of data.aes
-    // passphrase: the secret the user typed
-    // returns { u, p } or throws
-    async function decryptCredentials(blobB64, passphrase) {
-        console.log("========================================");
-        console.log(passphrase);
-        console.log("========================================");
-        var raw  = b64ToBytes(blobB64);
-        var salt = raw.slice(0, 16);
-        var iv   = raw.slice(16, 28);
-        var tag  = raw.slice(28, 44);
-        var ct   = raw.slice(44);
-
-        // WebCrypto expects cipher+tag concatenated
-        var full = new Uint8Array(ct.length + tag.length);
-        full.set(ct, 0);
-        full.set(tag, ct.length);
-
-        var key = await deriveKey(passphrase, salt);
-        var ptBuf = await crypto.subtle.decrypt(
-            { name: 'AES-GCM', iv: iv }, key, full
-        );
-        var json = new TextDecoder().decode(ptBuf);
-        console.log("========================================");
-        console.log(json);
-        console.log("========================================");
-        return JSON.parse(json);
-    }
-
-    window.ArsAutoLoginGh = { decryptCredentialsDebug: decryptCredentialsDebug };
+    window.ArsAutoLogin = { decryptCredentials: decryptCredentials };
 })();

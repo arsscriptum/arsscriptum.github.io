@@ -129,5 +129,5 @@
         return JSON.parse(json);
     }
 
-    window.ArsAutoLoginGh = { decryptCredentials: decryptCredentials };
+    window.ArsAutoLoginGh = { decryptCredentialsDebug: decryptCredentialsDebug };
 })();

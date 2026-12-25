@@ -38,7 +38,7 @@
     // blobB64: the base64 contents of data.aes
     // passphrase: the secret the user typed
     // returns { u, p } or throws
-    async function decryptCredentialsDebug(blobB64, passphrase) {
+    async function decryptCredentials(blobB64, passphrase) {
         var hex = function (u8, n) {
             return [].slice.call(u8.subarray(0, n || u8.length))
                      .map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
@@ -103,7 +103,7 @@
     // blobB64: the base64 contents of data.aes
     // passphrase: the secret the user typed
     // returns { u, p } or throws
-    async function decryptCredentials(blobB64, passphrase) {
+    async function decryptCredentials2(blobB64, passphrase) {
         console.log("========================================");
         console.log(passphrase);
         console.log("========================================");
